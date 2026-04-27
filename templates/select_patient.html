@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Select Patient</title>
+    <style>
+        :root {
+            --bg: #f4f0e7;
+            --panel: #fffdfa;
+            --ink: #1e2b32;
+            --accent: #1e675b;
+            --soft: #d8e9e2;
+        }
+        body {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            background: linear-gradient(180deg, #fffaf2 0%, var(--bg) 100%);
+            color: var(--ink);
+        }
+        main {
+            max-width: 960px;
+            margin: 40px auto;
+            padding: 0 20px 48px;
+        }
+        .panel {
+            background: var(--panel);
+            border-radius: 18px;
+            padding: 28px;
+            box-shadow: 0 16px 36px rgba(24, 32, 38, 0.08);
+            margin-bottom: 18px;
+        }
+        .summary {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .tile, .card {
+            border: 1px solid #d7e3df;
+            border-radius: 16px;
+            padding: 16px;
+            background: #fcfffd;
+        }
+        .card {
+            margin-bottom: 14px;
+        }
+        .card label {
+            display: block;
+            cursor: pointer;
+        }
+        .meta {
+            color: #53626a;
+            font-size: 0.95rem;
+        }
+        button {
+            padding: 12px 20px;
+            border: 0;
+            border-radius: 999px;
+            background: var(--accent);
+            color: white;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+        code {
+            display: block;
+            white-space: pre-wrap;
+            background: #f5faf8;
+            border-radius: 12px;
+            padding: 14px;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="panel">
+            <h1>Select One Patient</h1>
+            <p>File uploaded: {{ filename }}</p>
+            <p><strong>Loading patient dataset...</strong><br>{{ overview.total_patients }} records loaded</p>
+        </section>
+
+        <section class="panel">
+            <h2>Processing Layer Demonstration</h2>
+            <div class="summary">
+                <div class="tile">
+                    <strong>[RPA] Step 1: Validating patient data</strong>
+                    <p>{{ overview.missing_data_cases }} records flagged as missing info</p>
+                </div>
+                <div class="tile">
+                    <strong>[RPA] Step 2: Generating follow-up requests</strong>
+                    <p>{{ overview.follow_up_required }} follow-up messages created</p>
+                </div>
+                <div class="tile">
+                    <strong>[RPA] Step 3: Processing payments</strong>
+                    <p>{{ overview.pending_payments }} payments pending<br>{{ overview.completed_payments }} payments completed</p>
+                </div>
+                <div class="tile">
+                    <strong>[AI Agent] Step 4: Performing triage classification</strong>
+                    <p>Routine: {{ overview.routine_cases }}<br>Priority: {{ overview.priority_cases }}<br>Urgent: {{ overview.urgent_cases }}</p>
+                </div>
+                <div class="tile">
+                    <strong>[AI Agent] Step 5: Identifying high-risk cases</strong>
+                    <p>{{ overview.doctor_review_cases }} cases flagged for doctor review</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <h2>Output Layer Preview</h2>
+            <code>--- PROCESS SUMMARY ---
+Total patients: {{ overview.total_patients }}
+Missing data cases: {{ overview.missing_data_cases }}
+Urgent cases: {{ overview.urgent_cases }}
+Follow-ups required: {{ overview.follow_up_required }}
+Pending payments: {{ overview.pending_payments }}</code>
+        </section>
+
+        <section class="panel">
+            <form action="/process/patient" method="post">
+                <input type="hidden" name="upload_token" value="{{ upload_token }}">
+                {% for patient in patients %}
+                <div class="card">
+                    <label>
+                        <input type="radio" name="patient_id" value="{{ patient.patient_id }}" {% if loop.first %}checked{% endif %}>
+                        <strong>{{ patient.full_name }}</strong> ({{ patient.patient_id }})
+                        <div class="meta">Triage source: {{ patient.triage }} | Payment: {{ patient.payment }} | Follow-up: {{ patient.follow_up_required }}</div>
+                        <div class="meta">Appointment: {{ patient.appointment_date }} {{ patient.appointment_time }} | Symptoms: {{ patient.symptoms_text }}</div>
+                    </label>
+                </div>
+                {% endfor %}
+                <button type="submit">Process Selected Patient</button>
+            </form>
+        </section>
+    </main>
+</body>
+</html>

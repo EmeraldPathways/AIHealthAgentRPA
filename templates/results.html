@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Processing Patient</title>
+    <style>
+        :root {
+            --bg: #eef4f1;
+            --panel: #ffffff;
+            --ink: #182026;
+            --accent: #205b52;
+            --soft: #dceae5;
+            --warn: #a36916;
+            --bad: #8c2f2f;
+        }
+        body {
+            margin: 0;
+            font-family: Georgia, "Times New Roman", serif;
+            background: linear-gradient(180deg, #f9fcfb 0%, var(--bg) 100%);
+            color: var(--ink);
+        }
+        main {
+            max-width: 980px;
+            margin: 40px auto;
+            padding: 0 20px 48px;
+        }
+        .panel {
+            background: var(--panel);
+            border-radius: 18px;
+            padding: 24px;
+            box-shadow: 0 16px 36px rgba(24, 32, 38, 0.08);
+            margin-bottom: 20px;
+        }
+        .timeline, .grid {
+            display: grid;
+            gap: 12px;
+        }
+        .grid {
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        }
+        .stage, .tile {
+            border: 1px solid #d8e3df;
+            border-radius: 14px;
+            padding: 16px;
+            background: #fcfffd;
+        }
+        .stage.running {
+            border-color: var(--warn);
+            background: #fffaf2;
+        }
+        .stage.completed {
+            border-color: var(--accent);
+            background: #f3fbf8;
+        }
+        .stage.failed {
+            border-color: var(--bad);
+            background: #fff7f7;
+        }
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--soft);
+            margin-right: 8px;
+            margin-bottom: 8px;
+        }
+        .hidden {
+            display: none;
+        }
+        ul {
+            padding-left: 18px;
+        }
+        code {
+            display: block;
+            white-space: pre-wrap;
+            background: #f4faf7;
+            border-radius: 12px;
+            padding: 14px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        td {
+            border-bottom: 1px solid #e2ebe8;
+            padding: 10px 8px;
+            vertical-align: top;
+        }
+    </style>
+</head>
+<body>
+    <main>
+        <section class="panel">
+            <h1>Processing Patient</h1>
+            <p><strong>{{ patient.full_name }}</strong> ({{ patient.patient_id }})</p>
+            <p>Watch each stage complete in sequence. Only this patient is being processed.</p>
+        </section>
+
+        <section class="panel">
+            <h2>Input Layer</h2>
+            <p><strong>Loading patient dataset...</strong><br>{{ overview.total_patients }} records loaded</p>
+        </section>
+
+        <section class="panel">
+            <h2>Processing Layer</h2>
+            <div class="grid">
+                <div class="tile"><strong>[RPA] Step 1: Validating patient data</strong><p>{{ overview.missing_data_cases }} records flagged as missing info</p></div>
+                <div class="tile"><strong>[RPA] Step 2: Generating follow-up requests</strong><p>{{ overview.follow_up_required }} follow-up messages created</p></div>
+                <div class="tile"><strong>[RPA] Step 3: Processing payments</strong><p>{{ overview.pending_payments }} payments pending<br>{{ overview.completed_payments }} payments completed</p></div>
+                <div class="tile"><strong>[AI Agent] Step 4: Performing triage classification</strong><p>Routine: {{ overview.routine_cases }}<br>Priority: {{ overview.priority_cases }}<br>Urgent: {{ overview.urgent_cases }}</p></div>
+                <div class="tile"><strong>[AI Agent] Step 5: Identifying high-risk cases</strong><p>{{ overview.doctor_review_cases }} cases flagged for doctor review</p></div>
+            </div>
+        </section>
+
+        <section class="panel">
+            <div class="timeline">
+                <div class="stage" id="stage-data_validation">
+                    <strong>1. RPA Data Validation</strong>
+                    <p>Waiting to start.</p>
+                </div>
+                <div class="stage" id="stage-triage_classification">
+                    <strong>2. AI Triage Classification</strong>
+                    <p>Waiting to start.</p>
+                </div>
+                <div class="stage" id="stage-doctor_review">
+                    <strong>3. Human Doctor Review</strong>
+                    <p>Waiting to start.</p>
+                </div>
+                <div class="stage" id="stage-scheduling_follow_up">
+                    <strong>4. RPA Scheduling + Follow-up</strong>
+                    <p>Waiting to start.</p>
+                </div>
+                <div class="stage" id="stage-payment_processing">
+                    <strong>5. RPA Payment Processing</strong>
+                    <p>Waiting to start.</p>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel hidden" id="final-result">
+            <h2>Output Layer</h2>
+            <p>
+                <span class="badge" id="badge-triage"></span>
+                <span class="badge" id="badge-review"></span>
+                <span class="badge" id="badge-payment"></span>
+            </p>
+            <h3>Processed Dataset</h3>
+            <table>
+                <tr><td>patient_id</td><td>{{ patient.patient_id }}</td></tr>
+                <tr><td>triage_result</td><td id="triage-result-cell"></td></tr>
+                <tr><td>follow_up_required</td><td id="follow-up-cell"></td></tr>
+                <tr><td>updated_payment_status</td><td id="payment-status-cell"></td></tr>
+            </table>
+            <h3>Recommendation</h3>
+            <p id="triage-recommendation"></p>
+            <h3>Reasoning Summary</h3>
+            <p id="reasoning-summary"></p>
+            <h3>Action Log</h3>
+            <ul id="action-log"></ul>
+            <h3>--- PROCESS SUMMARY ---</h3>
+            <code id="process-summary-block">Waiting for completion...</code>
+            <h3>Final Summary</h3>
+            <p id="final-summary"></p>
+        </section>
+    </main>
+
+    <script>
+        const stageOrder = [
+            "data_validation",
+            "triage_classification",
+            "doctor_review",
+            "scheduling_follow_up",
+            "payment_processing",
+        ];
+
+        function setStageState(stageName, state, message) {
+            const card = document.getElementById(`stage-${stageName}`);
+            if (!card) return;
+            card.classList.remove("running", "completed", "failed");
+            if (state) {
+                card.classList.add(state === "review_required" || state === "escalated" ? "completed" : state);
+            }
+            const paragraph = card.querySelector("p");
+            paragraph.textContent = message;
+        }
+
+        function markRunning(stageName) {
+            const card = document.getElementById(`stage-${stageName}`);
+            if (!card) return;
+            card.classList.remove("completed", "failed");
+            card.classList.add("running");
+            card.querySelector("p").textContent = "Running...";
+        }
+
+        stageOrder.forEach(markRunning);
+        setStageState("triage_classification", "", "Waiting for validation to complete.");
+        setStageState("doctor_review", "", "Waiting for triage classification.");
+        setStageState("scheduling_follow_up", "", "Waiting for doctor review.");
+        setStageState("payment_processing", "", "Waiting for scheduling.");
+        markRunning("data_validation");
+
+        const source = new EventSource("/stream/{{ upload_token }}/{{ patient.patient_id }}");
+        source.onmessage = (event) => {
+            const payload = JSON.parse(event.data);
+            const stageIndex = stageOrder.indexOf(payload.stage);
+
+            if (payload.stage !== "workflow_complete") {
+                setStageState(payload.stage, payload.status === "failed" ? "failed" : "completed", payload.message);
+                const nextStage = stageOrder[stageIndex + 1];
+                if (nextStage) {
+                    markRunning(nextStage);
+                }
+                return;
+            }
+
+            const result = payload.result;
+            document.getElementById("final-result").classList.remove("hidden");
+            document.getElementById("badge-triage").textContent = `Triage: ${result.triage_level}`;
+            document.getElementById("badge-review").textContent = `Doctor Review: ${result.doctor_review_status}`;
+            document.getElementById("badge-payment").textContent = `Payment: ${result.payment_status}`;
+            document.getElementById("triage-recommendation").textContent = result.triage_recommendation;
+            document.getElementById("reasoning-summary").textContent = result.triage_reasoning_summary;
+            document.getElementById("final-summary").textContent = result.final_summary;
+            document.getElementById("triage-result-cell").textContent = result.triage_level;
+            document.getElementById("follow-up-cell").textContent = result.follow_up_generated ? "Yes" : "No";
+            document.getElementById("payment-status-cell").textContent = result.payment_status;
+            document.getElementById("process-summary-block").textContent =
+`--- PROCESS SUMMARY ---
+Total patients: {{ overview.total_patients }}
+Missing data cases: {{ overview.missing_data_cases }}
+Urgent cases: {{ overview.urgent_cases }}
+Follow-ups required: {{ overview.follow_up_required }}
+Pending payments: {{ overview.pending_payments }}`;
+
+            const list = document.getElementById("action-log");
+            list.innerHTML = "";
+            result.action_log.forEach((entry) => {
+                const item = document.createElement("li");
+                item.textContent = entry;
+                list.appendChild(item);
+            });
+
+            source.close();
+        };
+    </script>
+</body>
+</html>
