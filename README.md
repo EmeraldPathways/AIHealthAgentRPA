@@ -28,7 +28,7 @@ Open [http://127.0.0.1:8000](http://127.0.0.1:8000)
 Start command:
 
 ```bash
-uvicorn app.main:app --host 0.0.0.0 --port $PORT
+sh -c 'uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000}'
 ```
 
 Add the environment variables in Railway before deploying.
