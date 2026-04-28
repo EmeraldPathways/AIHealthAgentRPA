@@ -51,7 +51,7 @@ def stream_patient_workflow(
     doctor_review = determine_doctor_review(triage)
     yield {
         "stage": "doctor_review",
-        "status": doctor_review.status,
+        "status": "completed",
         "message": doctor_review.note,
     }
 
@@ -65,7 +65,7 @@ def stream_patient_workflow(
     payment = process_payment(patient)
     yield {
         "stage": "payment_processing",
-        "status": payment.payment_status,
+        "status": "completed",
         "message": payment.note,
     }
 

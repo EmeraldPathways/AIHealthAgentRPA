@@ -7,161 +7,492 @@
     <style>
         :root {
             --bg: #eef4f1;
-            --panel: #ffffff;
+            --panel: rgba(255, 255, 255, 0.94);
+            --panel-strong: #fcfffd;
             --ink: #182026;
+            --muted: #5a686f;
             --accent: #205b52;
-            --soft: #dceae5;
+            --accent-soft: #dceae5;
+            --accent-bright: #3d8d7f;
             --warn: #a36916;
             --bad: #8c2f2f;
+            --line: #d8e3df;
+            --running-bg: #fff9f1;
+            --done-bg: #f2fbf7;
+            --preview: #f4faf7;
+        }
+        * {
+            box-sizing: border-box;
         }
         body {
             margin: 0;
             font-family: Georgia, "Times New Roman", serif;
-            background: linear-gradient(180deg, #f9fcfb 0%, var(--bg) 100%);
+            background:
+                radial-gradient(circle at top left, rgba(255, 255, 255, 0.95), transparent 28%),
+                linear-gradient(180deg, #f9fcfb 0%, var(--bg) 100%);
             color: var(--ink);
         }
         main {
-            max-width: 980px;
-            margin: 40px auto;
-            padding: 0 20px 48px;
+            max-width: 1220px;
+            margin: 18px auto 28px;
+            padding: 0 18px;
+        }
+        .workspace {
+            display: grid;
+            gap: 18px;
+            align-items: start;
+        }
+        .workflow-grid {
+            display: grid;
+            grid-template-columns: minmax(340px, 0.92fr) minmax(420px, 1.08fr);
+            gap: 10px 14px;
+            align-items: stretch;
+        }
+        .workflow-header {
+            grid-column: 1 / -1;
         }
         .panel {
             background: var(--panel);
-            border-radius: 18px;
-            padding: 24px;
-            box-shadow: 0 16px 36px rgba(24, 32, 38, 0.08);
-            margin-bottom: 20px;
+            border: 1px solid rgba(216, 227, 223, 0.95);
+            border-radius: 24px;
+            padding: 18px;
+            box-shadow: 0 14px 32px rgba(24, 32, 38, 0.07);
+            backdrop-filter: blur(10px);
         }
-        .timeline, .grid {
-            display: grid;
-            gap: 12px;
+        .eyebrow {
+            margin: 0 0 10px;
+            font-size: 0.74rem;
+            letter-spacing: 0.16em;
+            text-transform: uppercase;
+            color: var(--accent);
         }
-        .grid {
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+        h1, h2, h3, p {
+            margin-top: 0;
         }
-        .stage, .tile {
-            border: 1px solid #d8e3df;
-            border-radius: 14px;
-            padding: 16px;
-            background: #fcfffd;
-        }
-        .stage.running {
-            border-color: var(--warn);
-            background: #fffaf2;
-        }
-        .stage.completed {
-            border-color: var(--accent);
-            background: #f3fbf8;
-        }
-        .stage.failed {
-            border-color: var(--bad);
-            background: #fff7f7;
-        }
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 999px;
-            background: var(--soft);
-            margin-right: 8px;
+        h1 {
+            font-size: clamp(1.55rem, 2.2vw, 2.05rem);
+            line-height: 1.06;
             margin-bottom: 8px;
         }
-        .hidden {
+        h2 {
+            font-size: 1.05rem;
+            margin-bottom: 10px;
+        }
+        p {
+            line-height: 1.6;
+        }
+        .meta {
+            color: var(--muted);
+        }
+        .patient-ribbon {
+            display: grid;
+            gap: 6px;
+            padding: 12px 14px;
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(220, 234, 229, 0.45), rgba(255, 255, 255, 0.78));
+        }
+        .stage {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: var(--panel-strong);
+            transition: border-color 180ms ease, background 180ms ease, transform 180ms ease, box-shadow 180ms ease;
+        }
+        .stage.running {
+            border-color: rgba(163, 105, 22, 0.45);
+            background: var(--running-bg);
+            transform: translateY(-1px);
+            box-shadow: 0 12px 24px rgba(163, 105, 22, 0.1);
+        }
+        .stage.completed {
+            border-color: rgba(32, 91, 82, 0.4);
+            background: var(--done-bg);
+        }
+        .stage.failed {
+            border-color: rgba(140, 47, 47, 0.45);
+            background: #fff7f7;
+        }
+        .stage-shell {
+            display: grid;
+            gap: 8px;
+        }
+        .workflow-step {
+            position: relative;
+            overflow: visible;
+        }
+        .workflow-step::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            bottom: -16px;
+            width: 3px;
+            height: 16px;
+            transform: translateX(-50%);
+            border-radius: 999px;
+            background: linear-gradient(180deg, rgba(61, 141, 127, 0.85) 0%, rgba(61, 141, 127, 0.18) 100%);
+            box-shadow: 0 0 0 1px rgba(61, 141, 127, 0.08);
+        }
+        .workflow-step.last-step::after {
             display: none;
         }
+        .stage-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .stage-title {
+            font-size: 0.94rem;
+            line-height: 1.25;
+        }
+        .stage-state {
+            font-size: 0.76rem;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .stage p {
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+            line-height: 1.45;
+        }
+        .status-rail {
+            height: 6px;
+            border-radius: 999px;
+            overflow: hidden;
+            background: #e7efec;
+        }
+        .status-fill {
+            height: 100%;
+            width: 8%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #cedbd6 0%, #d8e3df 100%);
+            transition: width 520ms ease, background 220ms ease;
+        }
+        .stage.running .status-fill {
+            width: 68%;
+            background: linear-gradient(90deg, #f0d2a2 0%, #d39e4e 100%);
+        }
+        .stage.completed .status-fill,
+        .stage.review_required .status-fill,
+        .stage.escalated .status-fill {
+            width: 100%;
+            background: linear-gradient(90deg, var(--accent-bright) 0%, var(--accent) 100%);
+        }
+        .stage.failed .status-fill {
+            width: 100%;
+            background: linear-gradient(90deg, #d47979 0%, var(--bad) 100%);
+        }
+        .activity-stage {
+            display: grid;
+            gap: 8px;
+        }
+        .activity-status {
+            display: inline-flex;
+            align-items: center;
+            width: fit-content;
+            min-height: 26px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 0.78rem;
+        }
+        .activity-status.waiting {
+            background: #eef3f1;
+            color: var(--muted);
+        }
+        .activity-status.running {
+            background: #fff0d8;
+            color: var(--warn);
+        }
+        .activity-status.completed {
+            background: #dff2eb;
+            color: var(--accent);
+        }
+        .activity-status.failed {
+            background: #fbe3e3;
+            color: var(--bad);
+        }
+        .activity-copy {
+            color: #d7f7e9;
+            line-height: 1.55;
+            margin: 0;
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #233730;
+            background: linear-gradient(180deg, #111716 0%, #0a0f0e 100%);
+            font-family: "Courier New", Courier, monospace;
+            font-size: 0.88rem;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+        }
+        .data-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 10px;
+        }
+        .info-card {
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 12px 14px;
+            background: var(--panel-strong);
+        }
+        .info-card h3 {
+            font-size: 0.8rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 6px;
+        }
+        .card-head h3 {
+            margin-bottom: 0;
+        }
+        .info-card p,
+        .info-card ul,
+        .info-card code {
+            margin-bottom: 0;
+        }
+        .data-table {
+            display: grid;
+            gap: 1px;
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            overflow: hidden;
+            background: var(--line);
+        }
+        .data-row {
+            display: grid;
+            grid-template-columns: minmax(130px, 170px) 1fr;
+            background: var(--panel-strong);
+        }
+        .data-key,
+        .data-value {
+            padding: 9px 11px;
+        }
+        .data-key {
+            font-family: "Courier New", monospace;
+            font-size: 0.78rem;
+            letter-spacing: 0.02em;
+            color: var(--muted);
+            background: #f7fbf9;
+            text-transform: lowercase;
+        }
+        .data-value {
+            font-size: 0.88rem;
+            line-height: 1.4;
+        }
+        .download-button {
+            border: 0;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--accent-bright) 0%, var(--accent) 100%);
+            color: white;
+            font-size: 0.78rem;
+            padding: 8px 12px;
+            cursor: pointer;
+        }
+        .download-button:disabled {
+            cursor: not-allowed;
+            opacity: 0.45;
+        }
         ul {
-            padding-left: 18px;
+            padding-left: 20px;
+            line-height: 1.6;
         }
         code {
             display: block;
             white-space: pre-wrap;
-            background: #f4faf7;
+            background: var(--preview);
             border-radius: 12px;
-            padding: 14px;
+            padding: 10px 12px;
+            border: 1px solid rgba(216, 227, 223, 0.95);
+            font-size: 0.84rem;
         }
-        table {
-            width: 100%;
-            border-collapse: collapse;
+        @media (max-width: 980px) {
+            .workflow-grid {
+                grid-template-columns: 1fr;
+            }
         }
-        td {
-            border-bottom: 1px solid #e2ebe8;
-            padding: 10px 8px;
-            vertical-align: top;
+        @media (max-width: 640px) {
+            main {
+                padding: 0 12px 22px;
+            }
+            .panel {
+                padding: 14px;
+                border-radius: 16px;
+            }
+            .data-row {
+                grid-template-columns: 1fr;
+            }
         }
     </style>
 </head>
 <body>
     <main>
-        <section class="panel">
-            <h1>Processing Patient</h1>
-            <p><strong>{{ patient.full_name }}</strong> ({{ patient.patient_id }})</p>
-            <p>Watch each stage complete in sequence. Only this patient is being processed.</p>
-        </section>
+        <section class="workspace">
+            <section class="workflow-grid">
+                <section class="panel workflow-header">
+                    <p class="eyebrow">Processing Layer</p>
+                    <h1>Processing Patient Workflow</h1>
+                    <div class="patient-ribbon">
+                        <span><strong>{{ patient.full_name }}</strong> ({{ patient.patient_id }})</span>
+                        <span class="meta">One patient is being processed through the full demo workflow.</span>
+                    </div>
+                </section>
 
-        <section class="panel">
-            <h2>Input Layer</h2>
-            <p><strong>Loading patient dataset...</strong><br>{{ overview.total_patients }} records loaded</p>
-        </section>
+                <section class="panel stage-shell workflow-step">
+                    <div class="stage" id="stage-data_validation">
+                        <div class="stage-head">
+                            <strong class="stage-title">1. RPA Data Validation</strong>
+                            <span class="stage-state">Waiting</span>
+                        </div>
+                        <p>Waiting to start.</p>
+                        <div class="status-rail"><div class="status-fill"></div></div>
+                    </div>
+                </section>
 
-        <section class="panel">
-            <h2>Processing Layer</h2>
-            <div class="grid">
-                <div class="tile"><strong>[RPA] Step 1: Validating patient data</strong><p>{{ overview.missing_data_cases }} records flagged as missing info</p></div>
-                <div class="tile"><strong>[RPA] Step 2: Generating follow-up requests</strong><p>{{ overview.follow_up_required }} follow-up messages created</p></div>
-                <div class="tile"><strong>[RPA] Step 3: Processing payments</strong><p>{{ overview.pending_payments }} payments pending<br>{{ overview.completed_payments }} payments completed</p></div>
-                <div class="tile"><strong>[AI Agent] Step 4: Performing triage classification</strong><p>Routine: {{ overview.routine_cases }}<br>Priority: {{ overview.priority_cases }}<br>Urgent: {{ overview.urgent_cases }}</p></div>
-                <div class="tile"><strong>[AI Agent] Step 5: Identifying high-risk cases</strong><p>{{ overview.doctor_review_cases }} cases flagged for doctor review</p></div>
-            </div>
-        </section>
+                <section class="panel activity-stage">
+                    <p class="eyebrow">Live Output</p>
+                    <h2>Workflow Activity</h2>
+                    <span class="activity-status waiting" id="activity-status-data_validation">Waiting</span>
+                    <p class="activity-copy" id="activity-copy-data_validation">Waiting to start.</p>
+                </section>
 
-        <section class="panel">
-            <div class="timeline">
-                <div class="stage" id="stage-data_validation">
-                    <strong>1. RPA Data Validation</strong>
-                    <p>Waiting to start.</p>
-                </div>
-                <div class="stage" id="stage-triage_classification">
-                    <strong>2. AI Triage Classification</strong>
-                    <p>Waiting to start.</p>
-                </div>
-                <div class="stage" id="stage-doctor_review">
-                    <strong>3. Human Doctor Review</strong>
-                    <p>Waiting to start.</p>
-                </div>
-                <div class="stage" id="stage-scheduling_follow_up">
-                    <strong>4. RPA Scheduling + Follow-up</strong>
-                    <p>Waiting to start.</p>
-                </div>
-                <div class="stage" id="stage-payment_processing">
-                    <strong>5. RPA Payment Processing</strong>
-                    <p>Waiting to start.</p>
-                </div>
-            </div>
-        </section>
+                <section class="panel stage-shell workflow-step">
+                    <div class="stage" id="stage-triage_classification">
+                        <div class="stage-head">
+                            <strong class="stage-title">2. AI Triage Classification</strong>
+                            <span class="stage-state">Waiting</span>
+                        </div>
+                        <p>Waiting for validation to complete.</p>
+                        <div class="status-rail"><div class="status-fill"></div></div>
+                    </div>
+                </section>
 
-        <section class="panel hidden" id="final-result">
-            <h2>Output Layer</h2>
-            <p>
-                <span class="badge" id="badge-triage"></span>
-                <span class="badge" id="badge-review"></span>
-                <span class="badge" id="badge-payment"></span>
-            </p>
-            <h3>Processed Dataset</h3>
-            <table>
-                <tr><td>patient_id</td><td>{{ patient.patient_id }}</td></tr>
-                <tr><td>triage_result</td><td id="triage-result-cell"></td></tr>
-                <tr><td>follow_up_required</td><td id="follow-up-cell"></td></tr>
-                <tr><td>updated_payment_status</td><td id="payment-status-cell"></td></tr>
-            </table>
-            <h3>Recommendation</h3>
-            <p id="triage-recommendation"></p>
-            <h3>Reasoning Summary</h3>
-            <p id="reasoning-summary"></p>
-            <h3>Action Log</h3>
-            <ul id="action-log"></ul>
-            <h3>--- PROCESS SUMMARY ---</h3>
-            <code id="process-summary-block">Waiting for completion...</code>
-            <h3>Final Summary</h3>
-            <p id="final-summary"></p>
+                <section class="panel activity-stage">
+                    <p class="eyebrow">Live Output</p>
+                    <h2>Workflow Activity</h2>
+                    <span class="activity-status waiting" id="activity-status-triage_classification">Waiting</span>
+                    <p class="activity-copy" id="activity-copy-triage_classification">Waiting for validation to complete.</p>
+                </section>
+
+                <section class="panel stage-shell workflow-step">
+                    <div class="stage" id="stage-doctor_review">
+                        <div class="stage-head">
+                            <strong class="stage-title">3. Human Doctor Review</strong>
+                            <span class="stage-state">Waiting</span>
+                        </div>
+                        <p>Waiting for triage classification.</p>
+                        <div class="status-rail"><div class="status-fill"></div></div>
+                    </div>
+                </section>
+
+                <section class="panel activity-stage">
+                    <p class="eyebrow">Live Output</p>
+                    <h2>Workflow Activity</h2>
+                    <span class="activity-status waiting" id="activity-status-doctor_review">Waiting</span>
+                    <p class="activity-copy" id="activity-copy-doctor_review">Waiting for triage classification.</p>
+                </section>
+
+                <section class="panel stage-shell workflow-step">
+                    <div class="stage" id="stage-scheduling_follow_up">
+                        <div class="stage-head">
+                            <strong class="stage-title">4. RPA Scheduling + Follow-up</strong>
+                            <span class="stage-state">Waiting</span>
+                        </div>
+                        <p>Waiting for doctor review.</p>
+                        <div class="status-rail"><div class="status-fill"></div></div>
+                    </div>
+                </section>
+
+                <section class="panel activity-stage">
+                    <p class="eyebrow">Live Output</p>
+                    <h2>Workflow Activity</h2>
+                    <span class="activity-status waiting" id="activity-status-scheduling_follow_up">Waiting</span>
+                    <p class="activity-copy" id="activity-copy-scheduling_follow_up">Waiting for doctor review.</p>
+                </section>
+
+                <section class="panel stage-shell workflow-step last-step">
+                    <div class="stage" id="stage-payment_processing">
+                        <div class="stage-head">
+                            <strong class="stage-title">5. RPA Payment Processing</strong>
+                            <span class="stage-state">Waiting</span>
+                        </div>
+                        <p>Waiting for scheduling.</p>
+                        <div class="status-rail"><div class="status-fill"></div></div>
+                    </div>
+                </section>
+
+                <section class="panel activity-stage">
+                    <p class="eyebrow">Live Output</p>
+                    <h2>Workflow Activity</h2>
+                    <span class="activity-status waiting" id="activity-status-payment_processing">Waiting</span>
+                    <p class="activity-copy" id="activity-copy-payment_processing">Waiting for scheduling.</p>
+                </section>
+
+                <section class="panel" style="grid-column: 1 / -1;">
+                    <p class="eyebrow">Output Dataset</p>
+                    <div class="data-grid">
+                        <div class="info-card">
+                            <div class="card-head">
+                                <h3>Processed Dataset</h3>
+                                <button class="download-button" id="download-report" type="button" disabled>Download Full TXT</button>
+                            </div>
+                            <div class="data-table">
+                                <div class="data-row">
+                                    <div class="data-key">patient_id</div>
+                                    <div class="data-value">{{ patient.patient_id }}</div>
+                                </div>
+                                <div class="data-row">
+                                    <div class="data-key">patient_name</div>
+                                    <div class="data-value">{{ patient.full_name }}</div>
+                                </div>
+                                <div class="data-row">
+                                    <div class="data-key">triage_result</div>
+                                    <div class="data-value" id="triage-result-cell">Waiting for classification...</div>
+                                </div>
+                                <div class="data-row">
+                                    <div class="data-key">follow_up_required</div>
+                                    <div class="data-value" id="follow-up-cell">Waiting for scheduling...</div>
+                                </div>
+                                <div class="data-row">
+                                    <div class="data-key">updated_payment_status</div>
+                                    <div class="data-value" id="payment-status-cell">Waiting for payment stage...</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="info-card">
+                            <h3>Recommendation</h3>
+                            <p id="triage-recommendation">Recommendation will appear after classification.</p>
+                        </div>
+                        <div class="info-card">
+                            <h3>Reasoning Summary</h3>
+                            <p id="reasoning-summary">Reasoning details will appear once the AI triage stage completes.</p>
+                        </div>
+                        <div class="info-card">
+                            <h3>Action Log</h3>
+                            <ul id="action-log">
+                                <li>Waiting for workflow completion...</li>
+                            </ul>
+                        </div>
+                        <div class="info-card">
+                            <h3>Process Summary</h3>
+                            <code id="process-summary-block">Waiting for completion...</code>
+                        </div>
+                        <div class="info-card">
+                            <h3>Final Summary</h3>
+                            <p id="final-summary">Final summary will appear once all five stages finish.</p>
+                        </div>
+                    </div>
+                </section>
+            </section>
         </section>
     </main>
 
@@ -174,51 +505,133 @@
             "payment_processing",
         ];
 
+        const stageLabels = {
+            data_validation: "RPA Data Validation",
+            triage_classification: "AI Triage Classification",
+            doctor_review: "Human Doctor Review",
+            scheduling_follow_up: "RPA Scheduling + Follow-up",
+            payment_processing: "RPA Payment Processing",
+        };
+
+        const stepDelayMs = 850;
+        const finalDelayMs = 450;
+        const queue = [];
+        let processingQueue = false;
+        let latestDownloadText = "";
+
+        function wait(ms) {
+            return new Promise((resolve) => window.setTimeout(resolve, ms));
+        }
+
+        function toDisplayState(state) {
+            if (state === "completed") return "Completed";
+            if (state === "running") return "Running";
+            if (state === "failed") return "Failed";
+            if (state === "review_required") return "Review Required";
+            if (state === "escalated") return "Escalated";
+            return "Waiting";
+        }
+
+        function setActivityState(stageName, state, message) {
+            const status = document.getElementById(`activity-status-${stageName}`);
+            const copy = document.getElementById(`activity-copy-${stageName}`);
+            if (!status || !copy) return;
+            status.classList.remove("waiting", "running", "completed", "failed");
+            const visualState = state || "waiting";
+            status.classList.add(visualState === "review_required" || visualState === "escalated" ? "completed" : visualState);
+            status.textContent = toDisplayState(state);
+            copy.textContent = message;
+        }
+
         function setStageState(stageName, state, message) {
             const card = document.getElementById(`stage-${stageName}`);
             if (!card) return;
-            card.classList.remove("running", "completed", "failed");
+            card.classList.remove("running", "completed", "failed", "review_required", "escalated");
             if (state) {
-                card.classList.add(state === "review_required" || state === "escalated" ? "completed" : state);
+                if (state === "review_required" || state === "escalated") {
+                    card.classList.add("completed", state);
+                } else {
+                    card.classList.add(state);
+                }
             }
             const paragraph = card.querySelector("p");
+            const stateLabel = card.querySelector(".stage-state");
             paragraph.textContent = message;
+            stateLabel.textContent = toDisplayState(state);
+            setActivityState(stageName, state, message);
         }
 
         function markRunning(stageName) {
-            const card = document.getElementById(`stage-${stageName}`);
-            if (!card) return;
-            card.classList.remove("completed", "failed");
-            card.classList.add("running");
-            card.querySelector("p").textContent = "Running...";
+            setStageState(stageName, "running", "Running...");
         }
 
-        stageOrder.forEach(markRunning);
-        setStageState("triage_classification", "", "Waiting for validation to complete.");
-        setStageState("doctor_review", "", "Waiting for triage classification.");
-        setStageState("scheduling_follow_up", "", "Waiting for doctor review.");
-        setStageState("payment_processing", "", "Waiting for scheduling.");
-        markRunning("data_validation");
+        async function processQueue() {
+            if (processingQueue) return;
+            processingQueue = true;
 
-        const source = new EventSource("/stream/{{ upload_token }}/{{ patient.patient_id }}");
-        source.onmessage = (event) => {
-            const payload = JSON.parse(event.data);
-            const stageIndex = stageOrder.indexOf(payload.stage);
+            while (queue.length) {
+                const item = queue.shift();
 
-            if (payload.stage !== "workflow_complete") {
-                setStageState(payload.stage, payload.status === "failed" ? "failed" : "completed", payload.message);
-                const nextStage = stageOrder[stageIndex + 1];
-                if (nextStage) {
-                    markRunning(nextStage);
+                if (item.type === "stage") {
+                    setStageState(item.stage, item.state, item.message);
+                    if (item.nextStage) {
+                        await wait(Math.max(260, stepDelayMs / 2));
+                        markRunning(item.nextStage);
+                    }
+                    await wait(stepDelayMs);
+                    continue;
                 }
-                return;
+
+                if (item.type === "final") {
+                    await wait(finalDelayMs);
+                    renderFinal(item.result);
+                }
             }
 
-            const result = payload.result;
-            document.getElementById("final-result").classList.remove("hidden");
-            document.getElementById("badge-triage").textContent = `Triage: ${result.triage_level}`;
-            document.getElementById("badge-review").textContent = `Doctor Review: ${result.doctor_review_status}`;
-            document.getElementById("badge-payment").textContent = `Payment: ${result.payment_status}`;
+            processingQueue = false;
+        }
+
+        function enqueue(item) {
+            queue.push(item);
+            void processQueue();
+        }
+
+        function buildDownloadText(result) {
+            return `Output Dataset
+
+Processed Dataset
+patient_id
+{{ patient.patient_id }}
+patient_name
+{{ patient.full_name }}
+triage_result
+${result.triage_level}
+follow_up_required
+${result.follow_up_generated ? "Yes" : "No"}
+updated_payment_status
+${result.payment_status}
+Recommendation
+${result.triage_recommendation}
+
+Reasoning Summary
+${result.triage_reasoning_summary}
+
+Action Log
+${result.action_log.join("\n")}
+
+Process Summary
+--- PROCESS SUMMARY ---
+Total patients: {{ overview.total_patients }}
+Missing data cases: {{ overview.missing_data_cases }}
+Urgent cases: {{ overview.urgent_cases }}
+Follow-ups required: {{ overview.follow_up_required }}
+Pending payments: {{ overview.pending_payments }}
+
+Final Summary
+${result.final_summary}`;
+        }
+
+        function renderFinal(result) {
             document.getElementById("triage-recommendation").textContent = result.triage_recommendation;
             document.getElementById("reasoning-summary").textContent = result.triage_reasoning_summary;
             document.getElementById("final-summary").textContent = result.final_summary;
@@ -241,8 +654,56 @@ Pending payments: {{ overview.pending_payments }}`;
                 list.appendChild(item);
             });
 
+            latestDownloadText = buildDownloadText(result);
+            document.getElementById("download-report").disabled = false;
+        }
+
+        stageOrder.slice(1).forEach((stageName, index) => {
+            const waitingMessages = [
+                "Waiting for validation to complete.",
+                "Waiting for triage classification.",
+                "Waiting for doctor review.",
+                "Waiting for scheduling.",
+            ];
+            setStageState(stageName, "", waitingMessages[index]);
+        });
+        markRunning("data_validation");
+
+        const source = new EventSource("/stream/{{ upload_token }}/{{ patient.patient_id }}");
+        source.onmessage = (event) => {
+            const payload = JSON.parse(event.data);
+            const stageIndex = stageOrder.indexOf(payload.stage);
+
+            if (payload.stage !== "workflow_complete") {
+                enqueue({
+                    type: "stage",
+                    stage: payload.stage,
+                    state: payload.status,
+                    message: payload.message,
+                    nextStage: stageOrder[stageIndex + 1],
+                });
+                return;
+            }
+
+            enqueue({
+                type: "final",
+                result: payload.result,
+            });
             source.close();
         };
+
+        document.getElementById("download-report").addEventListener("click", () => {
+            if (!latestDownloadText) return;
+            const blob = new Blob([latestDownloadText], { type: "text/plain;charset=utf-8" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.href = url;
+            link.download = `output-dataset-full-report-{{ patient.patient_id }}.txt`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        });
     </script>
 </body>
 </html>

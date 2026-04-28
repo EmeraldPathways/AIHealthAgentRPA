@@ -1,9 +1,10 @@
 import json
 from pathlib import Path
+from urllib.parse import urlencode
 from uuid import uuid4
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
-from fastapi.responses import HTMLResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 
 from app.csv_loader import CSVSchemaError, load_patients_from_text
@@ -58,12 +59,15 @@ async def upload_csv(request: Request, file: UploadFile = File(...)):
         )
 
 
-@app.post("/process/patient", response_class=HTMLResponse)
-async def process_patient(
+@app.get("/process/patient", response_class=HTMLResponse)
+async def process_patient_page(
     request: Request,
-    upload_token: str = Form(...),
-    patient_id: str = Form(...),
+    upload_token: str | None = None,
+    patient_id: str | None = None,
 ):
+    if not upload_token or not patient_id:
+        return RedirectResponse(url="/", status_code=303)
+
     patient = _get_patient(upload_token, patient_id)
     overview = _get_upload(upload_token)["overview"]
     return templates.TemplateResponse(
@@ -75,6 +79,16 @@ async def process_patient(
             "overview": overview,
         },
     )
+
+
+@app.post("/process/patient", response_class=HTMLResponse)
+async def process_patient(
+    request: Request,
+    upload_token: str = Form(...),
+    patient_id: str = Form(...),
+):
+    query = urlencode({"upload_token": upload_token, "patient_id": patient_id})
+    return RedirectResponse(url=f"/process/patient?{query}", status_code=303)
 
 
 @app.get("/stream/{upload_token}/{patient_id}")
